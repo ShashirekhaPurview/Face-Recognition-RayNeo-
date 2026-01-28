@@ -1,0 +1,12 @@
+// Top-level build file where you can add configuration options common to all sub-projects/modules.
+plugins {
+    // Upgraded to 8.4.0 to support Gradle 8.7
+    id 'com.android.application' version '8.4.0' apply false
+    id 'com.android.library' version '8.4.0' apply false
+    // Upgraded to 1.9.22 to support AGP 8.4 and Gradle 8.7
+    id 'org.jetbrains.kotlin.android' version '1.9.22' apply false
+}
+
+task clean(type: Delete) {
+    delete rootProject.buildDir
+}
