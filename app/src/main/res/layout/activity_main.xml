@@ -25,11 +25,18 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="SYSTEM INITIALIZING..."
+
+        android:background="@drawable/bg_text_plate"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="8dp"
+
         android:textColor="#00FFCC"
         android:textSize="20sp"
+        android:textStyle="bold"
         android:fontFamily="monospace"
-        android:shadowColor="#00FFCC"
-        android:shadowRadius="10"
+        android:shadowColor="#000000"
+        android:shadowRadius="3"
+
         android:layout_marginTop="50dp"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintStart_toStartOf="parent"

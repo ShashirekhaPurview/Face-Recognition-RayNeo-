@@ -101,7 +101,7 @@ class MainActivity : BaseMirrorActivity<ActivityMainBinding>() {
 
             // 1. Setup Preview (Video Feed)
             val preview = Preview.Builder().build().also {
-                it.setSurfaceProvider(mBindingPair.left.viewFinder.surfaceProvider)
+                it.setSurfaceProvider(mBindingPair.right.viewFinder.surfaceProvider)
             }
 
             // 2. Setup Analysis
