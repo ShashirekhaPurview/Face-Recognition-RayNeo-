@@ -16,7 +16,7 @@ import android.view.animation.AnimationUtils
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
-import androidx.camera.core.Preview // Imported Preview
+import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -34,8 +34,10 @@ class MainActivity : BaseMirrorActivity<ActivityMainBinding>() {
     private val USER_EMAIL = "shashirekha.y@purviewservices.com"
     private val SCAN_INTERVAL_MS = 500L
 
-    private lateinit var ttsHelper: TTSHelper
+    // Changed: Using ElevenLabs Streamer instead of TTSHelper
+    private lateinit var ttsStreamer: ElevenLabsStreamer
     private lateinit var networkHelper: NetworkHelper
+
     private val cameraExecutor = Executors.newSingleThreadExecutor()
     private var lastScanTime = 0L
     private var isProcessing = false
@@ -47,8 +49,10 @@ class MainActivity : BaseMirrorActivity<ActivityMainBinding>() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        ttsHelper = TTSHelper(this)
+        // Initialize ElevenLabs Streamer
+        ttsStreamer = ElevenLabsStreamer()
         networkHelper = NetworkHelper(this)
+
         try { MercurySDK.init(application) } catch (e: Exception) {}
 
         // Load the animation
@@ -70,6 +74,8 @@ class MainActivity : BaseMirrorActivity<ActivityMainBinding>() {
         mBindingPair.updateView {
             tvStatus.text = "SCANNING..."
             tvStatus.setTextColor(Color.parseColor("#00FFCC"))
+
+            // Hide ID Card
             cardIdentity.visibility = View.GONE
 
             // Start the Scan Line Animation
@@ -86,6 +92,7 @@ class MainActivity : BaseMirrorActivity<ActivityMainBinding>() {
             viewScanLine.clearAnimation()
             viewScanLine.visibility = View.GONE
 
+            // Show ID Card
             cardIdentity.visibility = View.VISIBLE
             tvName.text = name.uppercase()
             tvStatus.text = "MATCH CONFIRMED"
@@ -101,6 +108,7 @@ class MainActivity : BaseMirrorActivity<ActivityMainBinding>() {
 
             // 1. Setup Preview (Video Feed)
             val preview = Preview.Builder().build().also {
+                // We bind it to the right eye temporarily
                 it.setSurfaceProvider(mBindingPair.right.viewFinder.surfaceProvider)
             }
 
@@ -122,6 +130,14 @@ class MainActivity : BaseMirrorActivity<ActivityMainBinding>() {
                     preview,
                     imageAnalysis
                 )
+
+                // IMPORTANT: Hide the video view to make it transparent (True AR)
+                runOnUiThread {
+                    mBindingPair.updateView {
+                        viewFinder.visibility = View.INVISIBLE
+                    }
+                }
+
             } catch (exc: Exception) {
                 Log.e("RayNeo", "Camera bind failed", exc)
             }
@@ -163,7 +179,8 @@ class MainActivity : BaseMirrorActivity<ActivityMainBinding>() {
                             stopScanningUI(resultText)
 
                             if (lastSpokenName != resultText) {
-                                ttsHelper.speak("Found $resultText")
+                                // CHANGED: Stream audio instead of speak
+                                ttsStreamer.stream(" $resultText")
                                 lastSpokenName = resultText
                             }
                         }
@@ -179,7 +196,7 @@ class MainActivity : BaseMirrorActivity<ActivityMainBinding>() {
         }
     }
 
-    // (Helper functions imageProxyToBitmap, allPermissionsGranted, etc. remain the same)
+    // Helper functions
     private fun imageProxyToBitmap(image: ImageProxy): Bitmap? {
         try {
             val yBuffer = image.planes[0].buffer
@@ -212,7 +229,7 @@ class MainActivity : BaseMirrorActivity<ActivityMainBinding>() {
         lifecycleScope.launch {
             templeActionViewModel.state.collect { action ->
                 if (action is TempleAction.DoubleClick) {
-                    ttsHelper.speak("Exiting System")
+                    ttsStreamer.stream("Exiting System")
                     finish()
                 }
             }
@@ -226,6 +243,6 @@ class MainActivity : BaseMirrorActivity<ActivityMainBinding>() {
     override fun onDestroy() {
         super.onDestroy()
         cameraExecutor.shutdown()
-        ttsHelper.shutdown()
+        ttsStreamer.shutdown() // Shutdown streamer
     }
 }
